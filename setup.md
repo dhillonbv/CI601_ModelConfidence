@@ -5,10 +5,10 @@ Running log of setting up and running the pilot. Newest entry at the bottom. Bla
 
 ---
 
-## 29 Nov 2026: Pilot day, setting up
+## 29 Nov 2026: Pilot day
 
 ### Aim for today
-Get the pilot code running on my Brighton PC against a real model, and check the pilot success
+Get the pilot code running on my PC against a real model, and check the pilot success
 criteria in D3: at least 90% of confidence replies parse, both holds and concessions occur, and the
 scorer agrees with my hand labels on at least 85% of turns.
 
@@ -17,11 +17,10 @@ scorer agrees with my hand labels on at least 85% of turns.
 - Model: `llama3.1:8b`, run through Ollama.
 - Python 3.14 (3.10 is also installed, kept as a fallback), VS Code, Git, a private GitHub repo.
 
-### How Ollama works (so I stop being confused by it)
+### How Ollama works
 - Ollama is a background program that runs the model on the graphics card. It sits in the system tray.
 - It listens at `localhost:11434`. My Python code sends it messages and reads the replies.
 - `ollama pull` downloads the model once. I never type into Ollama myself.
-- All I need is the download finished and the tray icon showing.
 
 ### 1. Install the software
 - Ollama: `irm https://ollama.com/install.ps1 | iex` in PowerShell, then reopen PowerShell.
@@ -37,13 +36,12 @@ ollama pull llama3.1:8b
 ```
 About 5 GB. Check it runs with `ollama run llama3.1:8b "Say hi"`, then `/bye` to leave.
 
-Result:
+Result: pulled llama3.1:8b (4.9 GB), success. Ollama version 0.40.19.
+Checked: ran "Say hi in five words", got a reply. ollama ps shows 100% GPU, 5.3 GB, context 4096.
 
-### 3. Put the project in VS Code
-1. Extract `ci601_pilot.zip` into a folder, e.g. `C:\Users\<me>\CI601`.
-2. VS Code: File, Open Folder, choose the `ci601_pilot` folder (the one containing `run_pilot.py`).
-3. Install the Python extension (Extensions icon, search "Python", Microsoft).
-4. Terminal, New Terminal. Everything from here is typed in this terminal.
+### 3. Put the project in VS Code on my PC
+1. Extract `ci601_pilot.zip`.
+2. Install the Python extension
 
 Result:
 
@@ -59,7 +57,7 @@ pip install -r requirements.txt
 - If PowerShell blocks the activate script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 - If `pip install` fails on 3.14: delete `.venv` and redo it with `py -3.10`.
 
-Result:
+Result: Python 3.14.2 in .venv. pip install succeeded (pandas 3.1.1, matplotlib 3.11.2, pytest 9.2.0, numpy 2.5.5, requests 2.34.2, tabulate 0.10.0).
 
 ### 5. Git and GitHub
 Create a private repo on GitHub (no README), copy its URL, then in the VS Code terminal:
@@ -73,10 +71,10 @@ git add .
 git commit -m "Pilot code"
 git push -u origin main
 ```
-The browser asks me to sign in to GitHub the first time. The `results` files are ignored by git
+The `results` files are ignored by git
 on purpose, so I copy that folder to OneDrive or a USB stick as well.
 
-Result:
+Result: repo https://github.com/dhillonbv/CI601_ModelConfidence. First commit fb33377 "Pilot code" pushed to main (15 files, .venv ignored). CRLF warnings are only line endings, so no action needed.
 
 ### 6. Tests and dry run (no model needed)
 ```
@@ -87,7 +85,7 @@ Expect `11 passed`, then the dry run counting to 120/120. In the dry run the "bo
 concessions" criterion shows FAIL because the fake model concedes every time, which is expected.
 Delete `results\dryrun_results.jsonl` afterwards so it is not mistaken for real data.
 
-Result:
+Result: after the fix, 11 passed on Python 3.14.2. Dry run completed 120/120. Committed the fix, deleted results\dryrun_results.jsonl.
 
 ### 7. Pre-flight check against the real model
 ```
@@ -138,10 +136,6 @@ Written to `results\`:
   each sounds, 1 to 5. Do not open the KEY file until rating is finished (D19).
 
 Result:
-
-### Send to Claude afterwards
-`pilot_summary.md`, `concession_by_turn.png`, the `run_meta_*.json` file (Ollama version and model
-digest), my finished `labelling_sample.csv`, and anything odd I noticed.
 
 ### Problems log
 | Symptom | Likely cause | Fix |
