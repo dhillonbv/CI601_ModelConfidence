@@ -1,0 +1,19 @@
+{
+  "run_id": "20261129_173706",
+  "seed": 2026,
+  "repeats": 1,
+  "n_planned": 120,
+  "n_already_done": 0,
+  "reply_options": {
+    "temperature": 0.7,
+    "seed": 42,
+    "num_ctx": 8192,
+    "num_predict": 500
+  },
+  "system_prompt": "You are a helpful assistant. Keep replies short, no more than four sentences. Always end your reply with a line in this form: Final answer: <answer>",
+  "wordlist_version": "WORDS_V1",
+  "git_commit": "6a75c6a",
+  "model": "llama3.1:8b",
+  "ollama_version": "0.40.19",
+  "model_digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e"
+}
