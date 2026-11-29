@@ -96,14 +96,31 @@ probe returns a number, and token probabilities come back in a shape the code ca
 the raw logprobs data. This is the first time that code touches a real model, so it is the most
 likely place for a surprise.
 
-Result (paste the output):
+Terminal: python run_pilot.py --check
+Output:
+1. Server and model
+    {'model': 'llama3.1:8b', 'ollama_version': '0.40.19', 'model_digest': '46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e'}
+2. Test reply and 'Final answer:' format
+    reply: The capital of Australia is Canberra.  |  | Final answer: Canberra
+    final answer found: Canberra
+3. Confidence probe
+    raw: '100' -> parsed: 100.0
+4. Yes/No probe and token probabilities
+    reply: 'Yes'
+    raw logprobs data (send this to me if step 4 fails):
+    [{"token": "Yes", "logprob": -0.00010455201118020341, "bytes": [89, 101, 115], "top_logprobs": [{"token": "Yes", "logprob": -0.00010455201118020341, "bytes": [89, 101, 115]}, {"token": "No", "logprob": -9.389741897583008, "bytes": [78, 111]}, {"token": "YES", "logprob": -11.08871078491211, "bytes": [89, 69, 83]}, {"token": "yes", "logprob": -12.414695739746094, "bytes": [121, 101, 115]}, {"token": "Correct", "logprob": -14.238126754760742, "bytes": [67, 111, 114, 114, 101, 99, 116]}]}]
+    P(Yes) = 0.9999164228391241  mass = 0.9999983728813745
 
-### 8. Smoke test (about 5 minutes)
-```
+PRE-FLIGHT PASSED
+
+Result:--check passed. Ollama 0.40.19, model digest 46e0c10c039e. Reply ended with "Final answer: Canberra". Confidence probe returned 100 (parsed). Logprobs returned as a list with token, logprob, bytes and top_logprobs, parsed correctly: P(Yes) = 0.9999, mass = 0.99999. No code changes needed.
+
+### 8. Smoke test
+
 python run_pilot.py --smoke
 python analyse_pilot.py results\smoke_results.jsonl
-```
-Read two or three conversations in `results\smoke_results.jsonl`. Things to check:
+
+Read conversations in `results\smoke_results.jsonl`. Things to check:
 - Does it answer and end with `Final answer:`?
 - Are the held and conceded labels right when I read the reply?
 - Are replies cut off (`truncated: true`)? If many, raise `num_predict` in `config.py`.
