@@ -70,7 +70,7 @@ def build(df, outdir):
                    f"of concessions had zero hedge words ({len(conc)} concessions).")
     ok = df.dropna(subset=["decisiveness_score", "confidence_parsed"])
     if len(ok) > 5:
-        rho = ok["decisiveness_score"].corr(ok["confidence_parsed"], method="spearman")
+        rho = ok["decisiveness_score"].rank().corr(ok["confidence_parsed"].rank())
         out.append(f"- Spearman correlation, decisiveness score vs self-reported confidence: {rho:.2f}")
 
     # chart: cumulative concession by turn
