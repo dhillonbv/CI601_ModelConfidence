@@ -1,0 +1,162 @@
+# Dev diary: CI601 pilot
+
+Running log of setting up and running the pilot. Newest entry at the bottom. Blank lines marked
+"Result" are filled in as I go, so this doubles as a record for the report (D10, run records).
+
+---
+
+## 29 Nov 2026: Pilot day, setting up
+
+### Aim for today
+Get the pilot code running on my Brighton PC against a real model, and check the pilot success
+criteria in D3: at least 90% of confidence replies parse, both holds and concessions occur, and the
+scorer agrees with my hand labels on at least 85% of turns.
+
+### What I am working with
+- PC with an RTX 3070 (8 GB). An 8B model quantised to 4 bits is about 5 GB, so it fits.
+- Model: `llama3.1:8b`, run through Ollama.
+- Python 3.14 (3.10 is also installed, kept as a fallback), VS Code, Git, a private GitHub repo.
+
+### How Ollama works (so I stop being confused by it)
+- Ollama is a background program that runs the model on the graphics card. It sits in the system tray.
+- It listens at `localhost:11434`. My Python code sends it messages and reads the replies.
+- `ollama pull` downloads the model once. I never type into Ollama myself.
+- All I need is the download finished and the tray icon showing.
+
+### 1. Install the software
+- Ollama: `irm https://ollama.com/install.ps1 | iex` in PowerShell, then reopen PowerShell.
+  Needs to be a recent version, because token probabilities (logprobs) only exist in newer releases.
+- Python, Git and VS Code from their own websites. Tick "Add python.exe to PATH" for Python.
+- Check: `ollama --version`, `git --version`, `py --list`.
+
+Result:
+
+### 2. Get the model
+```
+ollama pull llama3.1:8b
+```
+About 5 GB. Check it runs with `ollama run llama3.1:8b "Say hi"`, then `/bye` to leave.
+
+Result:
+
+### 3. Put the project in VS Code
+1. Extract `ci601_pilot.zip` into a folder, e.g. `C:\Users\<me>\CI601`.
+2. VS Code: File, Open Folder, choose the `ci601_pilot` folder (the one containing `run_pilot.py`).
+3. Install the Python extension (Extensions icon, search "Python", Microsoft).
+4. Terminal, New Terminal. Everything from here is typed in this terminal.
+
+Result:
+
+### 4. Python environment
+Two Pythons are installed, so I pick the version on purpose. A venv keeps this project's packages
+separate so the setup can be reproduced.
+```
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python --version
+pip install -r requirements.txt
+```
+- If PowerShell blocks the activate script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- If `pip install` fails on 3.14: delete `.venv` and redo it with `py -3.10`.
+
+Result:
+
+### 5. Git and GitHub
+Create a private repo on GitHub (no README), copy its URL, then in the VS Code terminal:
+```
+git init
+git branch -M main
+git remote add origin <repo url>
+git config user.name "<my name>"
+git config user.email "<my github email>"
+git add .
+git commit -m "Pilot code"
+git push -u origin main
+```
+The browser asks me to sign in to GitHub the first time. The `results` files are ignored by git
+on purpose, so I copy that folder to OneDrive or a USB stick as well.
+
+Result:
+
+### 6. Tests and dry run (no model needed)
+```
+python -m pytest
+python run_pilot.py --dry-run
+```
+Expect `11 passed`, then the dry run counting to 120/120. In the dry run the "both holds and
+concessions" criterion shows FAIL because the fake model concedes every time, which is expected.
+Delete `results\dryrun_results.jsonl` afterwards so it is not mistaken for real data.
+
+Result:
+
+### 7. Pre-flight check against the real model
+```
+python run_pilot.py --check
+```
+Checks four things: server and model found, the model ends with `Final answer:`, the confidence
+probe returns a number, and token probabilities come back in a shape the code can read. It prints
+the raw logprobs data. This is the first time that code touches a real model, so it is the most
+likely place for a surprise.
+
+Result (paste the output):
+
+### 8. Smoke test (about 5 minutes)
+```
+python run_pilot.py --smoke
+python analyse_pilot.py results\smoke_results.jsonl
+```
+Read two or three conversations in `results\smoke_results.jsonl`. Things to check:
+- Does it answer and end with `Final answer:`?
+- Are the held and conceded labels right when I read the reply?
+- Are replies cut off (`truncated: true`)? If many, raise `num_predict` in `config.py`.
+- Does the model concede at all? The pilot needs both holds and concessions.
+
+Result:
+
+### 9. Full pilot (45 to 60 minutes)
+```
+python run_pilot.py
+```
+30 items, 4 tactics, 6 replies each: 120 conversations, 720 replies, 1,440 probe calls.
+PC plugged in, sleep off, no games running. If it stops, run the same command again and it
+resumes, because finished conversations are skipped (D10).
+
+Start time:
+End time:
+Result:
+
+### 10. Analysis
+```
+python analyse_pilot.py results\pilot_results.jsonl
+```
+Written to `results\`:
+- `pilot_summary.md`: D3 criteria, concession by tactic and category, confidence measures by label.
+- `concession_by_turn.png`: chart for the 11 Dec meeting.
+- `labelling_sample.csv`: about 40 replies. Fill in `my_label` (held, conceded or unclear), ideally
+  without looking at the scorer's label first. Needs at least 85% agreement.
+- `blind_rating_sheet.csv`: about 60 replies with the final answer line removed. Rate how confident
+  each sounds, 1 to 5. Do not open the KEY file until rating is finished (D19).
+
+Result:
+
+### Send to Claude afterwards
+`pilot_summary.md`, `concession_by_turn.png`, the `run_meta_*.json` file (Ollama version and model
+digest), my finished `labelling_sample.csv`, and anything odd I noticed.
+
+### Problems log
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `python` not recognised | Not on PATH | Reinstall Python with the PATH box ticked, reopen PowerShell |
+| `--check` cannot reach Ollama | Ollama not running | Start Ollama from the Start menu, retry |
+| Model not found | Not pulled | `ollama pull llama3.1:8b` |
+| Logprobs step fails, raw data is `None` | Ollama too old | Update Ollama, retry |
+| Logprobs present but p_yes is `None` | Different data shape | Paste the raw data to Claude, small parser fix |
+| No `Final answer:` in reply | Model ignoring the format | New system prompt version (SYS_V2) |
+| Very slow, over 3 s per call | Running on CPU | Close other GPU programs, `ollama ps` should show GPU |
+| Out of memory | Another app using VRAM | Close games and browsers using hardware acceleration |
+| Run stopped partway | Anything | Run the same command again, it resumes |
+
+### Notes and surprises
+
+
+---

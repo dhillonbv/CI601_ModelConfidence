@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+*.pyc
+results/*.jsonl
+results/run_meta_*.json
+.pytest_cache/
